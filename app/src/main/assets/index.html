@@ -7,7 +7,7 @@
 <button id="go">Vektorkan</button>
 <p id="msg"></p>
 <button id="svg" disabled>Simpan SVG</button><button id="xml" disabled>Simpan XML Alight Motion</button>
-<div id="out"></div>
+<button id="png" disabled>Simpan Gambar (PNG)</button><div id="out"></div>
 <script src="vektor.js"></script>
 <script>
 const $ = i => document.getElementById(i);
@@ -25,7 +25,7 @@ $('go').onclick = () => {
       result = vectorize(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, +$('k').value, 3);
       $('out').innerHTML = toSVG(result);
       $('msg').textContent = result.shapes.length + ' bentuk';
-      $('svg').disabled = $('xml').disabled = false;
+      $('svg').disabled = $('xml').disabled = $('png').disabled = false;
     } catch (e) { $('msg').textContent = 'Gagal: ' + e.message; }
     $('go').disabled = false;
   }, 50);
@@ -38,4 +38,17 @@ function save(name, data) {
 }
 $('svg').onclick = () => save('vektor.svg', toSVG(result));
 $('xml').onclick = () => save('proyek_am.xml', toXML(result));
+// gambar ulang bentuk vektor di kanvas, sisi terpanjang 2160 piksel
+$('png').onclick = () => {
+  const v = result, s = 2160 / Math.max(v.w, v.h);
+  const c = document.createElement('canvas'); c.width = Math.round(v.w*s); c.height = Math.round(v.h*s);
+  const x = c.getContext('2d'); x.scale(c.width / v.w, c.height / v.h); x.lineWidth = 0.7; x.lineJoin = 'round';
+  for (const q of v.shapes) {
+    const p = new Path2D(path(q.pts, 1, 0, 0));
+    x.fillStyle = x.strokeStyle = '#' + v.hex[q.col]; x.fill(p); x.stroke(p);
+  }
+  const url = c.toDataURL('image/png');
+  if (window.Android) return Android.saveImage('vektor.png', url.split(',')[1]);
+  const a = document.createElement('a'); a.href = url; a.download = 'vektor.png'; a.click();
+};
 </script></body></html>

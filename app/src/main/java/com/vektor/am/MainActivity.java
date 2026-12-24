@@ -11,7 +11,7 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
     private static final int PICK = 1, SAVE = 2;
     private ValueCallback<Uri[]> chooser;
-    private String pending;
+    private byte[] pending;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -33,10 +33,16 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface public void save(final String name, final String data) {
+            ask(name, "application/octet-stream", data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        @JavascriptInterface public void saveImage(final String name, final String base64) {
+            ask(name, "image/png", android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+        }
+        private void ask(final String name, final String type, final byte[] bytes) {
             runOnUiThread(() -> {
-                pending = data;
+                pending = bytes;
                 Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name);
+                        .setType(type).putExtra(Intent.EXTRA_TITLE, name);
                 startActivityForResult(i, SAVE);
             });
         }
@@ -49,7 +55,7 @@ public class MainActivity extends Activity {
             chooser = null;
         } else if (req == SAVE && uri != null && pending != null) {
             try (OutputStream o = getContentResolver().openOutputStream(uri)) {
-                o.write(pending.getBytes("UTF-8"));
+                o.write(pending);
                 Toast.makeText(this, "Tersimpan", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
                 Toast.makeText(this, "Gagal menyimpan: " + e.getMessage(), Toast.LENGTH_LONG).show();
